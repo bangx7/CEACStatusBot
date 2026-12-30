@@ -1,6 +1,7 @@
 import requests
 from bs4 import BeautifulSoup
 import time
+from urllib.parse import urljoin
 
 from CEACStatusBot.captcha import CaptchaHandle, OnnxCaptchaHandle
 
@@ -30,8 +31,9 @@ def query_status(location, application_num, passport_number, surname, captchaHan
         ROOT = "https://ceac.state.gov"
 
         try:
-            r = session.get(url=f"{ROOT}/ceacstattracker/status.aspx?App=NIV", headers=headers)
-        except Exception as e:
+            r = session.get(url=f"{ROOT}/ceacstattracker/status.aspx?App=NIV", headers=headers, timeout=30)
+            r.raise_for_status()
+        except requests.RequestException as e:
             print(e)
             continue
 
@@ -39,8 +41,17 @@ def query_status(location, application_num, passport_number, surname, captchaHan
 
         # Find captcha image
         captcha = soup.find(name="img", id="c_status_ctl00_contentplaceholder1_defaultcaptcha_CaptchaImage")
-        image_url = ROOT + captcha["src"]
-        img_resp = session.get(image_url)
+        if not captcha or not captcha.get("src"):
+            print(f"Captcha image missing from CEAC response (HTTP {r.status_code}); retrying.")
+            continue
+
+        image_url = urljoin(ROOT, captcha["src"])
+        try:
+            img_resp = session.get(image_url, headers=headers, timeout=30)
+            img_resp.raise_for_status()
+        except requests.RequestException as e:
+            print(f"Failed to retrieve captcha image: {e}")
+            continue
 
         # Resolve captcha
         captcha_num = captchaHandle.solve(img_resp.content)
