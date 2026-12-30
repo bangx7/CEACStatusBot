@@ -39,7 +39,11 @@ def query_status(location, application_num, passport_number, surname, captchaHan
 
         # Find captcha image
         captcha = soup.find(name="img", id="c_status_ctl00_contentplaceholder1_defaultcaptcha_CaptchaImage")
-        image_url = ROOT + captcha["src"]
+        captcha_src = captcha.get("src") if captcha else None
+        if not captcha_src:
+            print("Captcha image not found in CEAC response; retrying.")
+            continue
+        image_url = ROOT + captcha_src
         img_resp = session.get(image_url)
 
         # Resolve captcha

@@ -63,8 +63,6 @@ SMTP = os.getenv("SMTP", "")
 if FROM and TO and PASSWORD:
     emailNotificationHandle = EmailNotificationHandle(FROM, TO, PASSWORD, SMTP)
     notificationManager.addHandle(emailNotificationHandle)
-else:
-    print("Email notification config missing or incomplete")
 
 
 # --- Optional: Telegram notifications ---
@@ -74,8 +72,9 @@ CHAT_ID = os.getenv("TG_CHAT_ID")
 if BOT_TOKEN and CHAT_ID:
     tgNotif = TelegramNotificationHandle(BOT_TOKEN, CHAT_ID)
     notificationManager.addHandle(tgNotif)
-else:
-    print("Telegram bot notification config missing or incomplete")
+
+if not (FROM and TO and PASSWORD) and not (BOT_TOKEN and CHAT_ID):
+    print("Notification config missing or incomplete")
 
 
 # --- Send notifications ---
